@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Resume Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ====== STYLES ====== -->
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-soft: rgba(15, 23, 42, 0.85);
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-2: #22c55e;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: rgba(148, 163, 184, 0.35);
+      --danger: #f97373;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-soft: 0 22px 45px rgba(15, 23, 42, 0.75);
+      --transition-fast: 150ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #1d2144 0, transparent 52%),
+        radial-gradient(circle at bottom right, #022c22 0, transparent 55%),
+        var(--bg);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.1), transparent 60%)
+        radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.09), transparent 60%);
+      border-radius: 32px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(26px);
+      background-color: rgba(15, 23, 42, 0.85);
+      padding: 22px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+      padding-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: conic-gradient(from 210deg, #22c55e, #6366f1, #eab308, #22c55e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-logo::after {
+      content: "AI";
+      font-size: 13px;
+      font-weight: 700;
+      color: #020617;
+      background: rgba(15, 23, 42, 0.84);
+      border-radius: 999px;
+      padding: 4px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.65);
+    }
+
+    .brand-text h1 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tagline {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.26), transparent 65%);
+      color: rgba(226, 232, 240, 0.96);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr);
+      gap: 20px;
+    }
+
+    .panel {
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.20), transparent 60%);
+      background-color: var(--bg-soft);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      border: 1px solid rgba(56, 189, 248, 0.06);
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .panel-header h2 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header span.label {
+      font-size: 11px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-header span.label-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--accent-2), #16a34a 65%);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+    }
+
+    .badge-stack {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 40% 0, #38bdf8, #6366f1);
+    }
+
+    /* Left panel: input */
+
+    .upload-zone {
+      border-radius: var(--radius-md);
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: radial-gradient(circle at top left, var(--accent-soft), transparent 70%);
+      cursor: pointer;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast),
+        transform var(--transition-fast), box-shadow var(--transition-fast);
+      position: relative;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background-color: rgba(15, 23, 42, 0.95);
+      transform: translateY(-1px);
+      box-shadow: 0 18px 35px rgba(15, 23, 42, 0.85);
+    }
+
+    .upload-zone input[type="file"] {
+      display: none;
+    }
+
+    .upload-main {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .upload-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 30% 0, #4ade80, #22c55e 40%, #10b981 80%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #022c22;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 10px 24px rgba(34, 197, 94, 0.7);
+    }
+
+    .upload-text h3 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .upload-text p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .upload-text span {
+      color: #a5b4fc;
+    }
+
+    .upload-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px dashed rgba(148, 163, 184, 0.5);
+      padding-top: 8px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #e5e7eb;
+    }
+
+    .chip-pill {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.32);
+      border: 1px solid rgba(129, 140, 248, 0.7);
+    }
+
+    .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #f97316, #facc15);
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      flex: 1 1 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .field input {
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.9);
+      padding: 7px 9px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
+        background-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.8);
+      background: rgba(15, 23, 42, 1);
+      transform: translateY(-0.5px);
+    }
+
+    .field small {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      border-radius: 999px;
+      padding: 9px 22px;
+      border: none;
+      background: radial-gradient(circle at 20% 0, #4f46e5, #6366f1);
+      color: #e5e7eb;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(79, 70, 229, 0.7);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 16px 35px rgba(79, 70, 229, 0.85);
+    }
+
+    .btn-primary:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-secondary {
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.75);
+      background: rgba(15, 23, 42, 0.98);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(15, 23, 42, 1);
+      color: var(--text);
+      transform: translateY(-0.5px);
+    }
+
+    .progress {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot-pulse {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .dot-pulse span {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #a5b4fc, #4f46e5);
+      animation: pulse 900ms infinite alternate;
+    }
+
+    .dot-pulse span:nth-child(2) {
+      animation-delay: 100ms;
+    }
+    .dot-pulse span:nth-child(3) {
+      animation-delay: 200ms;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 0.7;
+      }
+      100% {
+        transform: translateY(-2px) scale(1.2);
+        opacity: 1;
+      }
+    }
+
+    .status {
+      margin-top: 4px;
+      font-size: 11px;
+      min-height: 14px;
+    }
+
+    .status--ok {
+      color: #bbf7d0;
+    }
+
+    .status--error {
+      color: var(--danger);
+    }
+
+    /* Right panel: results */
+
+    .results-grid {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .summary-card {
+      border-radius: 14px;
+      padding: 13px 12px;
+      background: linear-gradient(120deg, rgba(22, 163, 74, 0.2), rgba(37, 99, 235, 0.15));
+      border: 1px solid rgba(74, 222, 128, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 55px;
+    }
+
+    .summary-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .summary-main h3 {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .summary-main p {
+      font-size: 11px;
+      color: #d1fae5;
+    }
+
+    .summary-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+      font-size: 11px;
+    }
+
+    .summary-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 163, 74, 0.85);
+      background: rgba(6, 78, 59, 0.9);
+      color: #bbf7d0;
+    }
+
+    .summary-pill.secondary {
+      border-color: rgba(59, 130, 246, 0.8);
+      background: rgba(30, 64, 175, 0.8);
+      color: #bfdbfe;
+    }
+
+    .result-sections {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr);
+      gap: 8px;
+    }
+
+    .card {
+      border-radius: 12px;
+      padding: 10px 11px 11px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 90px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      background: radial-gradient(circle at top left, rgba(129, 140, 248, 0.13), transparent 60%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-header h3 {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .card-header span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .badge-sm {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .card-content {
+      font-size: 11px;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .list-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.96);
+      color: #e5e7eb;
+    }
+
+    .tag.positive {
+      border-color: rgba(52, 211, 153, 0.95);
+      background: rgba(6, 95, 70, 0.96);
+      color: #bbf7d0;
+    }
+
+    .tag.negative {
+      border-color: rgba(248, 113, 113, 0.95);
+      background: rgba(127, 29, 29, 0.96);
+      color: #fecaca;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: grid;
+      gap: 3px;
+      margin-top: 3px;
+      padding-left: 0;
+    }
+
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    .bullet-badge {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      margin-top: 1px;
+    }
+
+    .bullet-badge--pos {
+      border-color: rgba(52, 211, 153, 0.9);
+      color: #6ee7b7;
+    }
+
+    .bullet-badge--neg {
+      border-color: rgba(248, 113, 113, 0.9);
+      color: #fecaca;
+    }
+
+    .scroll-region {
+      margin-top: 4px;
+      border-radius: 9px;
+      border: 1px solid rgba(30, 64, 175, 0.4);
+      background: radial-gradient(circle at top, rgba(30, 64, 175, 0.25), rgba(15, 23, 42, 0.98));
+      max-height: 145px;
+      overflow: auto;
+      padding: 7px 9px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .scroll-region::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .scroll-region::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .scroll-region::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.7);
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    footer {
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      padding-top: 6px;
+      margin-top: -2px;
+    }
+
+    footer span {
+      opacity: 0.9;
+    }
+
+    @media (max-width: 880px) {
+      .app-shell {
+        padding: 18px 16px 20px;
+        border-radius: 22px;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .results-grid {
+        grid-template-rows: auto auto auto;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+
+      .app-shell {
+        padding: 16px 13px 18px;
+      }
+
+      .upload-main {
+        flex-direction: row;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-logo"></div>
+        <div class="brand-text">
+          <h1>AI Resume Analyzer</h1>
+          <p>No‑code workflow • Powered by Wrap AI</p>
+        </div>
+      </div>
+      <div class="tagline">
+        <span class="pill">Upload → Extract → Classify → Analyze → Report</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- LEFT: INPUT / CONTROLS -->
+      <section class="panel" aria-label="Upload and analyze resume">
+        <div class="panel-header">
+          <div>
+            <h2>
+              Input &amp; Workflow
+              <span class="label">
+                <span class="label-dot"></span>
+                Connected to Wrap AI blocks
+              </span>
+            </h2>
+          </div>
+          <div class="badge-stack">
+            <span class="badge">
+              <span class="badge-dot"></span> PDF Extract
+            </span>
+            <span class="badge">
+              <span class="badge-dot"></span> AI Classification
+            </span>
+          </div>
+        </div>
+
+        <!-- Upload zone -->
+        <label class="upload-zone" id="uploadZone">
+          <input type="file" id="resumeFile" accept="application/pdf" />
+          <div class="upload-main">
+            <div class="upload-icon">PDF</div>
+            <div class="upload-text">
+              <h3>Drop your resume here or <span>browse</span></h3>
+              <p>Supported: PDF only. We’ll extract text and analyze with AI.</p>
+            </div>
+          </div>
+          <div class="upload-footer">
+            <span><strong>Step 1–2:</strong> Input block → PDF Extract block</span>
+            <span class="chip">
+              <span class="chip-dot"></span> Average analysis time&nbsp;•&nbsp;<span class="chip-pill">5–10 sec</span>
+            </span>
+          </div>
+        </label>
+
+        <!-- Form -->
+        <form id="analyzeForm">
+          <div class="field-row">
+            <div class="field">
+              <label for="fullName">Candidate name (optional)</label>
+              <input type="text" id="fullName" name="fullName" placeholder="e.g. Alex Johnson" />
+            </div>
+            <div class="field">
+              <label for="email">Send report via email (optional)</label>
+              <input type="email" id="email" name="email" placeholder="e.g. alex@example.com" />
+              <small>Wrap AI can send the same summary to this address.</small>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary" id="analyzeBtn">
+              <span>Analyze Resume with AI</span>
+              <span aria-hidden="true">⟶</span>
+            </button>
+
+            <button type="button" class="btn-secondary" id="clearBtn">
+              Reset
+            </button>
+
+            <div class="progress" id="progressText">
+              <span>Waiting for PDF upload.</span>
+            </div>
+          </div>
+
+          <div class="status" id="statusMessage"></div>
+        </form>
+      </section>
+
+      <!-- RIGHT: RESULTS -->
+      <section class="panel" aria-label="AI analysis results">
+        <div class="panel-header">
+          <div>
+            <h2>
+              AI Resume Report
+              <span class="label">
+                <span class="label-dot"></span>
+                Steps 3–6: Classify → Extract Skills → Feedback → Summary
+              </span>
+            </h2>
+          </div>
+          <div class="badge-stack">
+            <span class="badge">
+              <span class="badge-dot"></span> IT / Medical / Non‑tech
+            </span>
+            <span class="badge">
+              <span class="badge-dot"></span> Strengths &amp; Weaknesses
+            </span>
+          </div>
+        </div>
+
+        <div class="results-grid">
+          <!-- Summary banner -->
+          <div class="summary-card" id="summaryCard">
+            <div class="summary-main">
+              <h3 id="summaryTitle">No report yet</h3>
+              <p id="summarySubtitle">Upload a PDF resume and run analysis to see the structured report here.</p>
+            </div>
+            <div class="summary-tags" id="summaryTags">
+              <span class="summary-pill">Domain: —</span>
+              <span class="summary-pill secondary">Skills: —</span>
+            </div>
+          </div>
+
+          <!-- Quick sections -->
+          <div class="result-sections">
+            <article class="card">
+              <div class="card-header">
+                <h3>Domain &amp; Skills</h3>
+                <span class="badge-sm">Wrap AI: Domain classifier + Skill extractor</span>
+              </div>
+              <div class="card-content">
+                <p id="domainText"><span class="empty-state">Domain classification will appear here (IT / Medical / Non‑tech).</span></p>
+                <div class="list-tags" id="skillsTags">
+                  <!-- Skills tags inserted here -->
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3>Strengths vs Weaknesses</h3>
+                <span class="badge-sm">AI Block – Targeted evaluation</span>
+              </div>
+              <div class="card-content">
+                <ul class="bullet-list" id="strengthsList">
+                  <!-- Strengths go here -->
+                </ul>
+                <ul class="bullet-list" id="weaknessesList" style="margin-top:5px;">
+                  <!-- Weaknesses go here -->
+                </ul>
+              </div>
+            </article>
+          </div>
+
+          <!-- Detailed suggestions -->
+          <div class="scroll-region" id="improvementsBox">
+            <div class="empty-state">
+              Suggested improvements and detailed recommendations will appear here after analysis.
+              The AI will cover content, structure, keywords, and formatting tips.
+            </div>
+          </div>
+        </div>
+
+        <footer>
+          <span>Front‑end only. Connect this UI to your Wrap AI no‑code workflow endpoint.</span>
+          <span>Workflow: Input → PDF Extract → AI (Domain) → AI (Skills) → AI (Feedback) → Output</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- ====== SCRIPTS ====== -->
+  <script>
+    // Configuration: switch between demo mode and real Wrap AI backend
+    const USE_DEMO_RESPONSE = true; // set to false once your Wrap AI workflow endpoint is ready
+
+    // Replace this with your actual Wrap AI workflow URL when ready
+    const WRAP_AI_ENDPOINT = "https://your-wrap-ai-endpoint.example.com/run";
+
+    const uploadZone = document.getElementById("uploadZone");
+    const fileInput = document.getElementById("resumeFile");
+    const analyzeForm = document.getElementById("analyzeForm");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const progressText = document.getElementById("progressText");
+    const statusMessage = document.getElementById("statusMessage");
+
+    const summaryTitle = document.getElementById("summaryTitle");
+    const summarySubtitle = document.getElementById("summarySubtitle");
+    const summaryTags = document.getElementById("summaryTags");
+    const domainText = document.getElementById("domainText");
+    const skillsTags = document.getElementById("skillsTags");
+    const strengthsList = document.getElementById("strengthsList");
+    const weaknessesList = document.getElementById("weaknessesList");
+    const improvementsBox = document.getElementById("improvementsBox");
+
+    // Clicking the upload area triggers file selection
+    uploadZone.addEventListener("click", () => fileInput.click());
+
+    // Show filename on selection
+    fileInput.addEventListener("change", () => {
+      if (!fileInput.files || !fileInput.files[0]) return;
+      const file = fileInput.files[0];
+      if (file.type !== "application/pdf") {
+        showStatus("Please upload a PDF file.", "error");
+        fileInput.value = "";
+        return;
+      }
+      showStatus(`Selected file: ${file.name}`, "ok");
+      progressText.innerHTML = `<span>Ready to analyze.</span>`;
+    });
+
+    // Clear form & results
+    clearBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      analyzeForm.reset();
+      resetResultsUI();
+      showStatus("Cleared. Upload a PDF to start again.", "ok");
+      progressText.innerHTML = `<span>Waiting for PDF upload.</span>`;
+    });
+
+    // Main form submit
+    analyzeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (!fileInput.files || !fileInput.files[0]) {
+        showStatus("Please upload a resume PDF before analyzing.", "error");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      if (file.type !== "application/pdf") {
+        showStatus("Only PDF files are supported.", "error");
+        return;
+      }
+
+      const email = document.getElementById("email").value.trim();
+      const fullName = document.getElementById("fullName").value.trim();
+
+      startLoading();
+
+      try {
+        let data;
+
+        if (USE_DEMO_RESPONSE) {
+          // Demo: simulate network + AI response so UI can be tested with no backend
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+
+          data = {
+            domain: "IT",
+            skills: [
+              "JavaScript",
+              "React",
+              "Node.js",
+              "REST APIs",
+              "HTML/CSS",
+              "SQL",
+              "Git",
+              "Unit Testing"
+            ],
+            strengths: [
+              "Clear technical stack focused on full‑stack JavaScript.",
+              "Good mix of backend (Node.js) and frontend (React) experience.",
+              "Mentions collaboration, code reviews, and agile methodologies."
+            ],
+            weaknesses: [
+              "Impact and metrics (e.g., performance gains, revenue) are not quantified.",
+              "Summary is generic and not tailored to a specific IT role.",
+              "Few examples of leadership or ownership of end‑to‑end projects."
+            ],
+            improvements: [
+              "Add 2–3 bullet points that quantify impact (e.g., reduced page load time by 30%, improved conversion rate by 12%).",
+              "Rewrite the professional summary to target a specific IT role (e.g., Frontend Engineer, Full‑stack Developer).",
+              "Group skills into categories (Frontend, Backend, DevOps, Tools) to make scanning easier for recruiters and ATS.",
+              "Include a dedicated 'Key Projects' section with 3–4 bullets showing your hardest technical challenges.",
+              "Highlight certifications, tech communities, or open‑source contributions if available."
+            ],
+            candidateName: fullName || "Candidate",
+            emailSent: Boolean(email)
+          };
+        } else {
+          // Real call to your Wrap AI workflow
+          const formData = new FormData();
+          formData.append("resume", file);
+          if (email) formData.append("email", email);
+          if (fullName) formData.append("fullName", fullName);
+
+          /**
+           * EXPECTED Wrap AI OUTPUT (adapt your blocks to return something like this from Output block):
+           * {
+           *   "domain": "IT" | "Medical" | "Non-tech",
+           *   "skills": [ "JavaScript", "React", ... ],
+           *   "strengths": [ "Clear experience in ...", ... ],
+           *   "weaknesses": [ "Lacks quantified impact ...", ... ],
+           *   "improvements": [ "Add a summary section ...", ... ],
+           *   "candidateName": "Alex Johnson",
+           *   "emailSent": true | false
+           * }
+           */
+
+          const response = await fetch(WRAP_AI_ENDPOINT, {
+            method: "POST",
+            body: formData
+          });
+
+          if (!response.ok) {
+            throw new Error(`Wrap AI request failed (${response.status})`);
+          }
+
+          data = await response.json();
+        }
+
+        renderResults(data);
+        showStatus(
+          data.emailSent
+            ? "Analysis complete. Report displayed and email sent from workflow."
+            : "Analysis complete. Report generated below.",
+          "ok"
+        );
+      } catch (err) {
+        console.error(err);
+        showStatus("Something went wrong while analyzing the resume. Check your Wrap AI endpoint.", "error");
+      } finally {
+        stopLoading();
+      }
+    });
+
+    function startLoading() {
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = `<span>Analyzing...</span>
+        <span class="dot-pulse"><span></span><span></span><span></span></span>`;
+      progressText.innerHTML = `<span>Running Wrap AI workflow: extract text, detect domain, extract skills, generate feedback.</span>`;
+      statusMessage.classList.remove("status--error");
+      statusMessage.classList.remove("status--ok");
+    }
+
+    function stopLoading() {
+      analyzeBtn.disabled = false;
+      analyzeBtn.innerHTML = `<span>Analyze Resume with AI</span><span aria-hidden="true">⟶</span>`;
+      progressText.innerHTML = `<span>Ready. You can upload another resume or tweak your workflow.</span>`;
+    }
+
+    function showStatus(message, type) {
+      statusMessage.textContent = message;
+      statusMessage.classList.remove("status--ok", "status--error");
+      if (type === "ok") statusMessage.classList.add("status--ok");
+      if (type === "error") statusMessage.classList.add("status--error");
+    }
+
+    function resetResultsUI() {
+      summaryTitle.textContent = "No report yet";
+      summarySubtitle.textContent =
+        "Upload a PDF resume and run analysis to see the structured report here.";
+      summaryTags.innerHTML = `
+        <span class="summary-pill">Domain: —</span>
+        <span class="summary-pill secondary">Skills: —</span>
+      `;
+
+      domainText.innerHTML =
+        '<span class="empty-state">Domain classification will appear here (IT / Medical / Non‑tech).</span>';
+      skillsTags.innerHTML = "";
+      strengthsList.innerHTML = "";
+      weaknessesList.innerHTML = "";
+      improvementsBox.innerHTML =
+        '<div class="empty-state">Suggested improvements and detailed recommendations will appear here after analysis.</div>';
+    }
+
+    function renderResults(data) {
+      const domain = data.domain || "Unknown";
+      const skills = Array.isArray(data.skills) ? data.skills : [];
+      const strengths = Array.isArray(data.strengths) ? data.strengths : [];
+      const weaknesses = Array.isArray(data.weaknesses) ? data.weaknesses : [];
+      const improvements = Array.isArray(data.improvements) ? data.improvements : [];
+      const candidateName = data.candidateName || "Candidate";
+
+      // Summary
+      summaryTitle.textContent = `${candidateName} – ${domain} resume overview`;
+      summarySubtitle.textContent =
+        "Domain classification, skills, strengths, weaknesses, and AI‑powered improvement tips generated below.";
+      summaryTags.innerHTML = `
+        <span class="summary-pill">Domain: ${domain}</span>
+        <span class="summary-pill secondary">Skills: ${skills.length || "0"}</span>
+      `;
+
+      // Domain text
+      domainText.textContent = `Predicted domain: ${domain}. This is based on job titles, keywords, and experience extracted from the resume.`;
+
+      // Skills
+      skillsTags.innerHTML = "";
+      if (skills.length) {
+        skills.forEach((skill) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = skill;
+          skillsTags.appendChild(span);
+        });
+      } else {
+        skillsTags.innerHTML =
+          '<span class="empty-state">No skills detected. Check your Wrap AI skill extraction prompt.</span>';
+      }
+
+      // Strengths
+      strengthsList.innerHTML = "";
+      if (strengths.length) {
+        strengths.forEach((item) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="bullet-badge bullet-badge--pos">+</span><span>${item}</span>`;
+          strengthsList.appendChild(li);
+        });
+      } else {
+        strengthsList.innerHTML =
+          '<li class="empty-state">No strengths returned. Ensure your AI block outputs a strengths list.</li>';
+      }
+
+      // Weaknesses
+      weaknessesList.innerHTML = "";
+      if (weaknesses.length) {
+        weaknesses.forEach((item) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="bullet-badge bullet-badge--neg">–</span><span>${item}</span>`;
+          weaknessesList.appendChild(li);
+        });
+      } else {
+        weaknessesList.innerHTML =
+          '<li class="empty-state">No weaknesses returned. Ask the AI block to identify 3–5 improvement areas.</li>';
+      }
+
+      // Improvements
+      improvementsBox.innerHTML = "";
+      if (improvements.length) {
+        const ul = document.createElement("ul");
+        ul.className = "bullet-list";
+        improvements.forEach((imp, idx) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="bullet-badge">${idx + 1}</span><span>${imp}</span>`;
+          ul.appendChild(li);
+        });
+        improvementsBox.appendChild(ul);
+      } else {
+        improvementsBox.innerHTML =
+          '<div class="empty-state">No suggestions returned. Configure your final AI block to generate a bullet list of concrete changes.</div>';
+      }
+    }
+  </script>
+</body>
+</html>
